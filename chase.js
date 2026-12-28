@@ -4,8 +4,13 @@
 (() => {
 'use strict';
 const C = window.CONFIG;
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-const PEOPLE = ['👵', '👴', '🧑‍🎓', '🤳', '🧑‍💼', '🧑‍🎤', '🛒', '📦', '🧓', '👩‍👧'];
+// Pedestrian sprites: drawn people (art.js) plus delivery trolleys.
+const PEOPLE = () => {
+  const A = window.ART, list = [];
+  for (const k of A.KINDS) for (let s = 0; s < 2; s++) list.push(A.img(A.person(k, s)));
+  list.push(A.img(A.trolley()), A.img(A.trolley()));
+  return list;
+};
 
 function start(root, opts) {
   const K = C.chase, sfx = window.HK_SFX || {};
@@ -36,6 +41,7 @@ function start(root, opts) {
   resize();
   const ro = new ResizeObserver(resize); ro.observe(cv);
 
+  const A = window.ART, peeps = PEOPLE(), kidImg = A.img(A.kid()), copImg = A.img(A.officer()), cartImg = A.img(A.cart(opts.packed));
   let lane = 1, x = 1, t = 0, bumps = 0, spawnT = 0.6, shake = 0, done = false, lastDouble = false;
   const obs = [], deco = [];
   for (let i = 0; i < 8; i++) deco.push(newSign(i / 8));
@@ -71,7 +77,7 @@ function start(root, opts) {
       // never two double rows back to back, so a clean run is always possible
       const dbl = !lastDouble && Math.random() < K.doubleRow; lastDouble = dbl;
       const lanes = [0, 1, 2].sort(() => Math.random() - 0.5).slice(0, dbl ? 2 : 1);
-      for (const l of lanes) obs.push({ lane: l, y: -0.08, e: PEOPLE[Math.floor(Math.random() * PEOPLE.length)], hit: false });
+      for (const l of lanes) obs.push({ lane: l, y: -0.08, img: peeps[Math.floor(Math.random() * peeps.length)], hit: false });
     }
     const v = scroll * dt;
     for (const o of obs) o.y += v;
@@ -136,29 +142,24 @@ function start(root, opts) {
     }
     // pedestrians
     const fs = Math.min(46, lw * 0.42);
-    ctx.font = `${fs}px ${EMOJI_FONT}`;
+    const sprite = (im, cx, cy, h) => { if (im.complete && im.naturalWidth) { const w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); } };
     for (const o of obs) {
       ctx.globalAlpha = o.hit ? 0.45 : 1;
-      ctx.fillText(o.e, laneX(o.lane), o.y * H);
-      if (o.hit && o.y * H < playerY() + 60) { ctx.font = '700 15px "Noto Sans HK", sans-serif'; ctx.fillStyle = '#ff6b6b'; ctx.fillText('哎呀！', laneX(o.lane), o.y * H - fs * 0.7); ctx.font = `${fs}px ${EMOJI_FONT}`; }
+      sprite(o.img, laneX(o.lane), o.y * H, fs * 1.5);
+      if (o.hit && o.y * H < playerY() + 60) { ctx.font = '700 15px "Noto Sans HK", sans-serif'; ctx.fillStyle = '#ff6b6b'; ctx.fillText('哎呀！', laneX(o.lane), o.y * H - fs * 0.9); }
     }
     ctx.globalAlpha = 1;
     // the cart: weight shows as a bigger, lower box with the packed foods on it
     const px = laneX(x), py = playerY();
-    const cw = Math.min(lw * 0.78, 56 + opts.weight * 6), ch = 26 + opts.weight * 3;
-    ctx.fillStyle = '#c8553d'; ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px - cw / 2, py - ch / 2, cw, ch, 6) : ctx.rect(px - cw / 2, py - ch / 2, cw, ch); ctx.fill(); ctx.stroke();
-    ctx.font = `${Math.min(20, cw / Math.max(1, opts.packed.length) - 2)}px ${EMOJI_FONT}`;
-    opts.packed.forEach((e, i) => ctx.fillText(e, px - cw / 2 + (i + 0.5) * (cw / opts.packed.length), py - 2));
-    ctx.fillStyle = '#1b1b1b';
-    for (const wx of [-cw / 3, cw / 3]) { ctx.beginPath(); ctx.arc(px + wx, py + ch / 2 + 5, 6, 0, Math.PI * 2); ctx.fill(); }
-    ctx.font = `${fs * 0.9}px ${EMOJI_FONT}`; ctx.fillText('🧒', px, py + ch / 2 + fs * 0.55);
+    // heavier cart = drawn bigger
+    const cw = Math.min(lw * 0.95, 62 + opts.weight * 6);
+    sprite(cartImg, px, py, cw * 50 / 80);
+    sprite(kidImg, px, py + cw * 0.42, fs * 1.3);
     // officers behind, closer with every bump
     const gap = Math.max(0, 1 - bumps * 0.22);
-    ctx.font = `${fs * 0.85}px ${EMOJI_FONT}`;
-    const oy = H - 10 - gap * 0 + (gap * 30);
-    ctx.fillText('👮', laneX(0.6), Math.min(H - 14, oy - (1 - gap) * H * 0.12));
-    ctx.fillText('👮', laneX(1.4), Math.min(H - 14, oy - (1 - gap) * H * 0.12 + 8));
+    const oy = Math.min(H - fs * 0.5, H + 10 - (1 - gap) * H * 0.12);
+    sprite(copImg, laneX(0.6), oy, fs * 1.4);
+    sprite(copImg, laneX(1.4), oy + 8, fs * 1.4);
   }
 
   function finish() {
@@ -171,7 +172,7 @@ function start(root, opts) {
       <p>被捉機會 ${Math.round(chance * 100)}%</p><p class="roll" id="roll">…</p>`;
     setTimeout(() => {
       const r = root.querySelector('#roll'); if (!r) return;
-      r.textContent = caught ? '👮 「企喺度！」被捉咗' : '💨 走甩咗！';
+      r.textContent = caught ? '「企喺度！」被捉咗' : '走甩咗！';
       r.className = 'roll ' + (caught ? 'bad' : 'good');
       const btn = document.createElement('button');
       btn.className = 'big'; btn.textContent = '繼續';

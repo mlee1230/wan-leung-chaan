@@ -1,4 +1,4 @@
-/* 搵兩餐 — neon street look. Placeholder art: CSS, emoji and text only. */
+/* 搵兩餐 — neon street look. Placeholder art: CSS and inline SVG (art.js), no emoji. */
 :root {
   --ink: #f4efe6; --muted: #b9b3c9; --bg: #12161f; --panel: #1d2331; --panel2: #262d3f;
   --red: #e63946; --gold: #ffd23f; --teal: #2ec4b6; --pink: #ff4fa3; --wood: #8b4a2b;
@@ -221,3 +221,62 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 700; text-align: right;
 .sauce-row .act.done { grid-column: 1 / -1; min-height: 44px; background: var(--red); color: #fff; }
 .tray button { flex: 1; height: 34px; border-radius: 8px; background: #ffe59a; display: grid; place-items: center; font-size: 16px; line-height: 1; padding: 0; color: #2a1a10; }
 .tray button small { font-size: 10px; color: #6b3e26; font-weight: 900; }
+
+/* dusk shift (晚飯) */
+.street.dusk { background: linear-gradient(#e0703a 0%, #8a3d6b 45%, #3a2550 75%, #2a1d33 100%); }
+.is-menu.dusk { background: linear-gradient(#3a1f3a, var(--bg) 40%); }
+.dusk .shop { background-color: #3d2840; } .dusk .shop.sh1 { background-color: #24304a; } .dusk .shop.sh2 { background-color: #3a2c22; } .dusk .shop.sh3 { background-color: #22362e; }
+.dusk .win { box-shadow: 0 0 12px rgba(255,200,90,.4); }
+
+/* street life: walkers in front of the shops, other hawker carts */
+.walkers { position: absolute; left: 0; right: 0; top: 56%; height: 70px; pointer-events: none; }
+.walkers { z-index: 1; }
+.walker { position: absolute; top: var(--y, 0px); transform: translateX(-50%); font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 1px rgba(0,0,0,.5)); display: flex; align-items: flex-end; }
+.walker .w-body { display: inline-block; animation: step .4s ease-in-out infinite; }
+.walker.flip .w-body { transform: scaleX(-1); }
+.walker.flip .w-body { animation-name: step-flip; }
+.walker .w-carry { font-size: 15px; margin-left: -6px; }
+
+/* our customers walk up to the cart, then the order bubble pops */
+.slot.walking .person { animation: step .35s ease-in-out infinite; }
+.slot.walking.from-l { animation: walk-l var(--walk, 1.2s) ease-out both; }
+.slot.walking.from-r { animation: walk-r var(--walk, 1.2s) ease-out both; }
+.slot.walking .bubble, .slot.walking .pat, .slot.walking .who { visibility: hidden; }
+.slot.ordered .bubble { animation: pop .25s ease-out; }
+@keyframes walk-l { from { transform: translateX(-140%); } }
+@keyframes walk-r { from { transform: translateX(140%); } }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+@keyframes step { 50% { transform: translateY(-3px) rotate(-4deg); } }
+@keyframes step-flip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-3px) rotate(-4deg); } }
+
+/* custom SVG art (art.js) sizing */
+svg.art { display: block; overflow: visible; }
+.em svg.art { width: 34px; height: 34px; margin: 0 auto; }
+.stn-top .em svg.art { width: 30px; height: 30px; }
+.stn.packing .em svg.art { width: 52px; height: 52px; }
+.bubble { padding: 4px 8px 2px; } .bubble svg.art { width: 34px; height: 34px; margin: 0 auto; }
+.person svg.art { width: 46px; height: 74px; }
+@media (min-height: 760px) { .person svg.art { width: 52px; height: 83px; } }
+.person { font-size: 0; }
+.walker .w-body svg.art { width: 26px; height: 42px; }
+.walker .w-carry svg.art { width: 16px; height: 16px; }
+.walker .w-carry { margin-left: -4px; align-self: center; }
+.tray svg.art { width: 22px; height: 22px; }
+.tray button svg.art { width: 18px; height: 18px; }
+.tray button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.burner svg.art { width: 26px; height: 26px; }
+.officers { display: flex; gap: 2px; } .officers svg.art { width: 40px; height: 64px; }
+.cart-hero { display: flex; justify-content: center; align-items: flex-end; gap: 0; }
+.cart-hero .person { width: 56px; height: 90px; } .cart-hero svg.person { width: 56px; height: 90px; }
+.cart-hero svg.cart { width: 160px; height: 100px; }
+.scene { display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin: 8px 0; }
+.scene svg.person { width: 48px; height: 77px; } .scene svg.cart { width: 120px; height: 75px; }
+.wicon svg.art { width: 46px; height: 46px; }
+.hud { gap: 8px; } .hud-l { flex: 1; } .hud-w svg.art { width: 30px; height: 30px; }
+.sb .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 2px solid #2a1a10; }
+.sb .dot.hot { background: #d62828; } .sb .dot.sweet { background: #7a3e1d; }
+/* drawn shop goods in each window */
+.win { display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding: 0 4px 5px; }
+.win i { display: block; width: 16%; height: 46%; border: 1.5px solid #1a1410; border-radius: 2px; background: #e63946; }
+.win i:nth-child(2) { height: 64%; background: #2ec4b6; } .win i:nth-child(3) { height: 38%; background: #ffd23f; } .win i:nth-child(4) { height: 56%; background: #ff4fa3; }
+.shop.sh1 .win i { border-radius: 50% 50% 2px 2px; } .shop.sh2 .win i { height: 30%; } .shop.sh3 .win i:nth-child(odd) { border-radius: 50%; height: 34%; }
