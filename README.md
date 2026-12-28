@@ -1,11 +1,12 @@
 # 搵兩餐
 
-A phone-first browser game about running a Hong Kong street-food cart (香港做小販) for 14 days.
-Your dad is in hospital, and you have to raise the money for his bill by Day 14.
+A phone-first browser game about running a Hong Kong street-food cart (香港做小販).
+Your dad is in hospital. The run is 4 levels of 3 days each, one district per level (深水埗, 旺角, 尖沙咀, 銅鑼灣), and at the end of each level you pay one installment of his hospital bill. Miss an installment and you replay the level.
 
 - **Cook:** tap the stations on your cart to work through each food's prep steps (魚蛋, 雞蛋仔, 臭豆腐, 碗仔翅), then tap a customer to serve them.
+- **Sauce:** from level 2, customers want 辣醬, 甜醬 or both on their 魚蛋 and 臭豆腐.
 - **Plan:** each morning, read the 天文台 forecast, choose which foods to load and which district to sell in.
-- **走鬼:** when 食環 shows up, you have a few seconds to pack, then dodge pedestrians in a three-lane chase. Every person you bump raises the chance of being caught.
+- **走鬼:** when 食環 shows up, you have a few seconds to pack, then dodge pedestrians in a three-lane chase. Every person you bump raises the chance of being caught. A cart carrying 臭豆腐 or 碗仔翅 is slower, and the chase gets busier each level.
 
 ## Play
 

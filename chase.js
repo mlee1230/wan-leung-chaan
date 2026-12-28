@@ -9,11 +9,14 @@ const PEOPLE = ['👵', '👴', '🧑‍🎓', '🤳', '🧑‍💼', '🧑‍�
 
 function start(root, opts) {
   const K = C.chase, sfx = window.HK_SFX || {};
-  const duration = K.baseSeconds + K.perWeight * opts.weight;
-  const switchTime = K.switchBase + K.switchPerWeight * opts.weight;
+  const slow = opts.slow || 1, LV = opts.level || { speed: 1, crowd: 1 };
+  // 臭豆腐 / 碗仔翅 make the cart slower: longer run, slower lane changes
+  const duration = (K.baseSeconds + K.perWeight * opts.weight) * slow;
+  const switchTime = (K.switchBase + K.switchPerWeight * opts.weight) * slow;
+  const scroll = K.speed * LV.speed;
   root.innerHTML = `
     <div class="chase-hud">
-      <div><b>走鬼！</b><small>避開途人，衝去後巷</small></div>
+      <div><b>走鬼！</b><small>避開途人，衝去後巷${slow > 1 ? ' · 車重推得慢' : ''}</small></div>
       <div class="bumps"><b id="bumps">0</b><small>撞到</small></div>
       <div class="dist"><i id="distbar"></i><span>後巷</span></div>
     </div>
@@ -39,7 +42,8 @@ function start(root, opts) {
   function newSign(y) {
     const signs = opts.district.signs;
     return { y, side: Math.random() < 0.5 ? 0 : 1, text: signs[Math.floor(Math.random() * signs.length)],
-      hue: [350, 45, 190, 300, 120][Math.floor(Math.random() * 5)] };
+      hue: [350, 45, 190, 300, 120][Math.floor(Math.random() * 5)],
+      rate: 0.3 + Math.random() * 0.5, phase: Math.random() };
   }
   const move = d => { if (done) return; lane = Math.max(0, Math.min(2, lane + d)); sfx.tap && sfx.tap(); };
   const onBtn = e => { const b = e.target.closest('[data-dir]'); if (!b) return; e.preventDefault(); move(+b.dataset.dir); };
@@ -63,13 +67,13 @@ function start(root, opts) {
     // spawn rows of people, never blocking all three lanes
     spawnT -= dt;
     if (spawnT <= 0 && t < duration - 1.4) {
-      spawnT = K.spawnEvery / Math.sqrt(opts.district.busy || 1) * (0.75 + Math.random() * 0.5);
+      spawnT = K.spawnEvery / LV.crowd * (0.75 + Math.random() * 0.5);
       // never two double rows back to back, so a clean run is always possible
       const dbl = !lastDouble && Math.random() < K.doubleRow; lastDouble = dbl;
       const lanes = [0, 1, 2].sort(() => Math.random() - 0.5).slice(0, dbl ? 2 : 1);
       for (const l of lanes) obs.push({ lane: l, y: -0.08, e: PEOPLE[Math.floor(Math.random() * PEOPLE.length)], hit: false });
     }
-    const v = K.speed * dt;
+    const v = scroll * dt;
     for (const o of obs) o.y += v;
     for (const d of deco) { d.y += v; if (d.y > 1.1) Object.assign(d, newSign(-0.1)); }
     while (obs.length && obs[0].y > 1.15) obs.shift();
@@ -105,7 +109,10 @@ function start(root, opts) {
       const sw = Math.max(26, left - 8), cx = d.side ? right + (W - right) / 2 : left / 2;
       if (sw < 20) continue;
       const y = d.y * H;
+      // neon flicker: each sign blinks off briefly at its own rhythm
+      const ph = (t * d.rate + d.phase) % 1, off = ph < 0.06 || (ph > 0.1 && ph < 0.13);
       ctx.save();
+      if (off) ctx.globalAlpha = 0.25;
       ctx.shadowColor = `hsl(${d.hue} 100% 60%)`; ctx.shadowBlur = opts.night ? 14 : 4;
       ctx.strokeStyle = `hsl(${d.hue} 100% ${opts.night ? 62 : 55}%)`; ctx.lineWidth = 2;
       const bw = Math.min(sw - 8, 26 + d.text.length * 14);
@@ -117,7 +124,7 @@ function start(root, opts) {
     }
     // lane dashes
     ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.setLineDash([22, 26]);
-    ctx.lineDashOffset = -(t * K.speed * H) % 48;
+    ctx.lineDashOffset = -(t * scroll * H) % 48;
     for (const l of [0.5, 1.5]) { const lx = laneX(l); ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, H); ctx.stroke(); }
     ctx.setLineDash([]);
     // alley at the end
