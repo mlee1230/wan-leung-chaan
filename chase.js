@@ -13,7 +13,7 @@ const PEOPLE = () => {
 };
 
 function start(root, opts) {
-  const K = C.chase, sfx = window.HK_SFX || {};
+  const K = C.chase, sfx = window.HK_SFX || {}, tx = opts.tx || ((zh) => zh);
   const slow = opts.slow || 1, LV = opts.level || { speed: 1, crowd: 1 };
   // 臭豆腐 / 碗仔翅 make the cart slower: longer run, slower lane changes
   const duration = (K.baseSeconds + K.perWeight * opts.weight) * slow;
@@ -21,14 +21,14 @@ function start(root, opts) {
   const scroll = K.speed * LV.speed;
   root.innerHTML = `
     <div class="chase-hud">
-      <div><b>走鬼！</b><small>避開途人，衝去後巷${slow > 1 ? ' · 車重推得慢' : ''}</small></div>
-      <div class="bumps"><b id="bumps">0</b><small>撞到</small></div>
-      <div class="dist"><i id="distbar"></i><span>後巷</span></div>
+      <div><b>${tx('走鬼！', '走鬼! Run!')}</b><small>${tx('避開途人，衝去後巷', 'Dodge people, get to the back alley')}${slow > 1 ? tx(' · 車重推得慢', ' · heavy cart, slow going') : ''}</small></div>
+      <div class="bumps"><b id="bumps">0</b><small>${tx('撞到', 'Bumped')}</small></div>
+      <div class="dist"><i id="distbar"></i><span>${tx('後巷', 'Alley')}</span></div>
     </div>
-    <canvas id="chaseCanvas" aria-label="走鬼：三條線，用左右避開途人"></canvas>
+    <canvas id="chaseCanvas" aria-label="${tx('走鬼：三條線，用左右避開途人', 'Chase: three lanes, use left and right to dodge people')}"></canvas>
     <div class="chase-ctrl">
-      <button class="lane-btn" data-dir="-1" aria-label="向左">◀</button>
-      <button class="lane-btn" data-dir="1" aria-label="向右">▶</button>
+      <button class="lane-btn" data-dir="-1" aria-label="${tx('向左', 'Left')}">◀</button>
+      <button class="lane-btn" data-dir="1" aria-label="${tx('向右', 'Right')}">▶</button>
     </div>
     <div class="chase-result" id="chaseResult" hidden></div>`;
   const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -138,7 +138,7 @@ function start(root, opts) {
     if (remain < 2.2) {
       const ay = (1 - remain / 2.2) * H * 0.55 - 40;
       ctx.fillStyle = '#05070c'; ctx.fillRect(left, ay - 60, right - left, 70);
-      ctx.fillStyle = '#ffd23f'; ctx.font = '900 22px "Noto Sans HK", sans-serif'; ctx.fillText('後巷 → 安全', W / 2, ay - 25);
+      ctx.fillStyle = '#ffd23f'; ctx.font = '900 22px "Noto Sans HK", sans-serif'; ctx.fillText(tx('後巷 → 安全', 'Alley → safe'), W / 2, ay - 25);
     }
     // pedestrians
     const fs = Math.min(46, lw * 0.42);
@@ -146,7 +146,7 @@ function start(root, opts) {
     for (const o of obs) {
       ctx.globalAlpha = o.hit ? 0.45 : 1;
       sprite(o.img, laneX(o.lane), o.y * H, fs * 1.5);
-      if (o.hit && o.y * H < playerY() + 60) { ctx.font = '700 15px "Noto Sans HK", sans-serif'; ctx.fillStyle = '#ff6b6b'; ctx.fillText('哎呀！', laneX(o.lane), o.y * H - fs * 0.9); }
+      if (o.hit && o.y * H < playerY() + 60) { ctx.font = '700 15px "Noto Sans HK", sans-serif'; ctx.fillStyle = '#ff6b6b'; ctx.fillText(tx('哎呀！', 'Oof!'), laneX(o.lane), o.y * H - fs * 0.9); }
     }
     ctx.globalAlpha = 1;
     // the cart: weight shows as a bigger, lower box with the packed foods on it
@@ -168,14 +168,14 @@ function start(root, opts) {
     const caught = bumps > 0 && Math.random() < chance;
     const box = root.querySelector('#chaseResult');
     box.hidden = false;
-    box.innerHTML = `<b>${bumps === 0 ? '一個都冇撞到！' : `撞到 ${bumps} 個人`}</b>
-      <p>被捉機會 ${Math.round(chance * 100)}%</p><p class="roll" id="roll">…</p>`;
+    box.innerHTML = `<b>${bumps === 0 ? tx('一個都冇撞到！', 'Not a single bump!') : tx(`撞到 ${bumps} 個人`, `Bumped ${bumps} ${bumps === 1 ? 'person' : 'people'}`)}</b>
+      <p>${tx('被捉機會', 'Chance of being caught')} ${Math.round(chance * 100)}%</p><p class="roll" id="roll">…</p>`;
     setTimeout(() => {
       const r = root.querySelector('#roll'); if (!r) return;
-      r.textContent = caught ? '「企喺度！」被捉咗' : '走甩咗！';
+      r.textContent = caught ? tx('「企喺度！」被捉咗', '"Stop right there!" Caught') : tx('走甩咗！', 'Got away!');
       r.className = 'roll ' + (caught ? 'bad' : 'good');
       const btn = document.createElement('button');
-      btn.className = 'big'; btn.textContent = '繼續';
+      btn.className = 'big'; btn.textContent = tx('繼續', 'Continue');
       btn.addEventListener('click', () => { stop(); opts.onDone({ bumps, chance, caught }); });
       box.appendChild(btn); btn.focus();
     }, 900);

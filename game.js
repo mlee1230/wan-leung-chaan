@@ -15,6 +15,22 @@ const SH = k => SHIFTS.find(x => x.key === k) || SHIFTS[0];
 const FIRST_SHIFT = SHIFTS[0].key;
 const isLastShift = k => SHIFTS[SHIFTS.length - 1].key === k;
 const BILL = C.levels.reduce((s, l) => s + l.target, 0); // the whole hospital bill
+
+// ---------- language (中文 / English), remembered on this device ----------
+const LANG_KEY = 'wan-leung-chaan-lang';
+let LANG = (() => { try { return localStorage.getItem(LANG_KEY) || 'zh'; } catch (e) { return 'zh'; } })();
+const EN = () => LANG === 'en';
+const tx = (zh, en) => (EN() ? en : zh);
+const nm = o => (EN() && o.en ? o.en : o.name);                              // short name
+const nmFull = o => (EN() && o.en ? `${o.en} (${o.name})` : o.name);        // keeps the Chinese name
+const sauceName = k => ((EN() ? C.sauceNamesEn : C.sauceNames)[k] || '');
+const stepName = s => (EN() && s.en ? s.en : s.label);
+window.HK_TX = tx;
+function setLang(l) {
+  LANG = l; try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+  document.documentElement.lang = l === 'en' ? 'en' : 'zh-Hant-HK';
+}
+document.documentElement.lang = EN() ? 'en' : 'zh-Hant-HK';
 let debug = /debug/.test(location.search + location.hash);
 
 // ---------- small helpers ----------
@@ -131,6 +147,20 @@ const STORY = [
   '阿爸可以落床行幾步喇。',
   '最後一日。交埋最後一期，阿爸就出得院。',
 ];
+const STORY_EN = [
+  `Dad is in hospital. The bill is ${money(BILL)}, paid in ${C.levels.length} parts: sell enough in each level to pay one. He asks you to take his cart out and sell fish balls: "They sit in the soup. Skewer them, add sauce, done. And if you see a uniform, run."`,
+  'From his hospital bed, Dad teaches you egg waffles (雞蛋仔): "Flip it fast. One second late and it burns." (You know the recipe now; buy the gear to sell it.)',
+  'A regular asks, "Where\'s your dad?" You tell them he\'ll be back soon.',
+  'Level 2: Mong Kok. Lots of students, and every one of them picks a sauce: hot or hoisin? Dad also teaches you stinky tofu (臭豆腐): "Old folks and MK kids love it. But it stinks, and people complain."',
+  'Mong Kok at night is full of MK kids. Stinky tofu sells well.',
+  'The hospital calls about the bill.',
+  'Level 3: Tsim Sha Tsui. Tourists snap photos non-stop, and inspectors patrol constantly. Dad teaches you faux shark fin soup (碗仔翅): "Keep the pot hot. It sells best on cold days."',
+  'An old man comes every night. He says you look just like your dad when he was young.',
+  'You haven\'t slept enough, but the cart still goes out.',
+  'Level 4: Causeway Bay. Packed at night, and so many uniforms.',
+  'Dad can get out of bed and walk a few steps now.',
+  'Last day. Pay the last part and Dad can leave hospital.',
+];
 
 // ---------- input ----------
 // Every control has data-act. While cooking, controls fire on pointerdown so
@@ -169,28 +199,51 @@ function title() {
   show(`
   <section class="title screen">
     <div class="neon-stack" aria-hidden="true"><span>魚蛋</span><span>雞蛋仔</span><span>臭豆腐</span><span>碗仔翅</span></div>
+    <div class="lang" role="group" aria-label="Language 語言">
+      <button data-act="lang" data-arg="zh" aria-pressed="${!EN()}">中文</button><button data-act="lang" data-arg="en" aria-pressed="${EN()}">English</button>
+    </div>
     <h1 data-act="secret">搵兩餐</h1>
-    <p class="sub">香港做小販 · 14 日</p>
+    <p class="sub">${tx('香港做小販', 'Hong Kong street hawker')} · ${C.levels.length} ${tx('關', 'levels')}</p>
     <div class="cart-hero" aria-hidden="true">${ART.kid()}${ART.cart(['fishball', 'eggette'])}</div>
-    <p class="intro">阿爸病咗。你要推佢架車仔，${C.levels.length} 關、每關 ${SHIFTS.length} 更，每關賣夠數就交一期醫藥費，總共 <b>${money(BILL)}</b>。煮得快、落啱醬、一見食環就走鬼。</p>
+    <p class="intro">${tx(`阿爸病咗。你要推佢架車仔，${C.levels.length} 關，每關賣夠數就交一期醫藥費，總共 <b>${money(BILL)}</b>。煮得快、落啱醬、一見食環就走鬼。`,
+      `Dad is sick. Take his street-food cart out across ${C.levels.length} levels, and sell enough in each to pay part of his hospital bill: <b>${money(BILL)}</b> in all. Cook fast, get the sauce right, and run when the inspectors (食環) come.`)}</p>
     <div class="btns">
-      ${saved && !saved.ended ? `<button class="big" data-act="continue">繼續 · 第 ${levelOf(saved.day) + 1} 關 第 ${dayInLevel(saved.day)} 日 ${SH(saved.shift).name}</button>` : ''}
-      <button class="${saved && !saved.ended ? 'ghost' : 'big'}" data-act="newgame">${saved && !saved.ended ? '重新開始' : '開始'}</button>
-      <button class="ghost" data-act="howto">點玩？</button>
+      ${saved && !saved.ended ? `<button class="big" data-act="continue">${tx('繼續', 'Continue')} · ${levelDayLabel(saved.day)} ${nm(SH(saved.shift))}</button>` : ''}
+      <button class="${saved && !saved.ended ? 'ghost' : 'big'}" data-act="newgame">${saved && !saved.ended ? tx('重新開始', 'New game') : tx('開始', 'Start')}</button>
+      <button class="ghost" data-act="howto">${tx('點玩？', 'How to play')}</button>
     </div>
     ${debug ? debugPanel() : ''}
   </section>`, 'is-title');
 }
 let secretTaps = 0;
 actions.secret = () => { if (++secretTaps >= 5) { debug = true; secretTaps = 0; title(); } };
+actions.lang = l => { setLang(l === 'en' ? 'en' : 'zh'); title(); };
+const levelDayLabel = day => DPL > 1
+  ? tx(`第 ${levelOf(day) + 1} 關 第 ${dayInLevel(day)} 日`, `Level ${levelOf(day) + 1}, day ${dayInLevel(day)}`)
+  : tx(`第 ${levelOf(day) + 1} 關`, `Level ${levelOf(day) + 1}`);
 actions.continue = () => { S = loadSave(); prep(); };
 actions.newgame = (_, el) => {
   const saved = loadSave();
-  if (saved && !saved.ended && el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = '確定？舊進度會冇咗'; return; }
+  if (saved && !saved.ended && el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = tx('確定？舊進度會冇咗', 'Sure? Your saved game will be lost'); return; }
   clearSave(); newRun(); save(); prep();
 };
-actions.howto = () => show(`
+actions.howto = () => show(EN() ? `
   <section class="screen howto">
+    <h2>How to play</h2>
+    <ol>
+      <li><b>Before each shift:</b> check the Observatory (天文台) forecast, pick which foods to load and which district to sell in.</li>
+      <li><b>Levels:</b> each level is one district, ${DPL} days with ${SHIFTS.length} shifts a day (${SHIFTS.map(x => x.en).join(', ')}). Sell enough during the level to pay that part of the hospital bill, or replay the level.</li>
+      <li><b>Cook:</b> tap a food station on your cart to do its next step. Some steps run on their own; when they finish, tap the next step quickly or the food burns.</li>
+      <li><b>Sauce:</b> from level 2, customers want hot sauce, hoisin or both. At the sauce step, tap Hot and/or Hoisin, then tap Done. A wrong sauce still sells, but with no tip, and the next customers come slower. Tap a portion on the tray to throw it away.</li>
+      <li><b>Serve:</b> the bubble shows what each customer wants. When it's ready, tap the customer. Wait too long and they leave.</li>
+      <li><b>Faux shark fin soup:</b> the pot cools down. Tap the flame to heat it; below the line you can't serve.</li>
+      <li><b>走鬼 (run!):</b> when someone shouts it, you have ${C.packSeconds} seconds to tap each station and pack it onto the cart. Anything left behind can't be sold for the rest of the day.</li>
+      <li><b>The chase:</b> use ◀ ▶ (or the arrow keys) to switch lanes and dodge people. Every bump raises the chance of being caught; no bumps means a sure escape. Stinky tofu or soup on the cart makes it slower.</li>
+      <li><b>Caught:</b> the cart and gear are taken and you pay a fine (${money(C.levels[0].fine)} in level 1, more later). Buy second-hand and start again.</li>
+    </ol>
+    <p>More foods earn more, but take longer to pack and make the cart heavier.</p>
+    <button class="big" data-act="back">Back</button>
+  </section>` : `  <section class="screen howto">
     <h2>點玩</h2>
     <ol>
       <li><b>每更之前：</b>睇天文台預測，揀帶咩上車、去邊區賣。</li>
@@ -220,18 +273,18 @@ function prep() {
 
   const foodRows = FOODS.map(f => {
     const F = C.foods[f], g = S.gear[f];
-    if (!S.known[f]) return `<li class="food locked"><span class="em">❔</span><div><b>未學識</b><small>第 ${F.learnDay} 日阿爸會教</small></div></li>`;
+    if (!S.known[f]) return `<li class="food locked"><span class="em">❔</span><div><b>${tx('未學識', 'Not learned yet')}</b><small>${tx(`${levelDayLabel(F.learnDay)}阿爸會教`, `Dad teaches it on ${levelDayLabel(F.learnDay).toLowerCase()}`)}</small></div></li>`;
     if (!g.owned) {
       const price = Math.round(g.taken ? F.gear * C.secondHandGearFactor : F.gear);
       const credit = F.startOwned; // Dad's own food: you can always get its gear, even on credit
-      return `<li class="food"><span class="em">${ART.food(f)}</span><div><b>${F.name}</b><small>${g.taken ? '二手裝備 (計時步驟慢啲)' : '要買裝備'} · 每份 ${money(F.price)}${credit && S.cash < price ? ' · 可以賒' : ''}</small></div>
-        <button class="buy" data-act="buygear" data-arg="${f}" ${S.cash < price && !credit ? 'aria-disabled="true"' : ''}>買 ${money(price)}</button></li>`;
+      return `<li class="food"><span class="em">${ART.food(f)}</span><div><b>${nmFull(F)}</b><small>${g.taken ? tx('二手裝備 (計時步驟慢啲)', 'Second-hand gear (timed steps slower)') : tx('要買裝備', 'Needs gear')} · ${tx('每份', 'each')} ${money(F.price)}${credit && S.cash < price ? tx(' · 可以賒', ' · on credit') : ''}</small></div>
+        <button class="buy" data-act="buygear" data-arg="${f}" ${S.cash < price && !credit ? 'aria-disabled="true"' : ''}>${tx('買', 'Buy')} ${money(price)}</button></li>`;
     }
-    if (S.lost[f]) return `<li class="food lost"><span class="em">${ART.food(f)}</span><div><b>${F.name}</b><small>走鬼時留低咗，今日冇得賣</small></div></li>`;
+    if (S.lost[f]) return `<li class="food lost"><span class="em">${ART.food(f)}</span><div><b>${nmFull(F)}</b><small>${tx('走鬼時留低咗，今日冇得賣', 'Left behind in a 走鬼, gone for today')}</small></div></li>`;
     const on = S.loadout.includes(f);
-    return `<li class="food ${on ? 'on' : ''}"><span class="em">${ART.food(f)}</span><div><b>${F.name}${g.second ? ' <i class="tag">二手</i>' : ''}</b>
-      <small>每份 ${money(F.price)} · ${F.steps.length} 步 · 重 ${F.weight}${S.stocked[f] ? ' · 今日已入貨' : ' · 入貨 ' + money(F.stock)}</small></div>
-      <button class="toggle" role="switch" aria-checked="${on}" data-act="toggle" data-arg="${f}">${on ? '上車 ✓' : '唔帶'}</button></li>`;
+    return `<li class="food ${on ? 'on' : ''}"><span class="em">${ART.food(f)}</span><div><b>${nmFull(F)}${g.second ? ` <i class="tag">${tx('二手', 'used')}</i>` : ''}</b>
+      <small>${tx('每份', 'Each')} ${money(F.price)} · ${F.steps.length} ${tx('步', 'steps')} · ${tx('重', 'weight')} ${F.weight}${S.stocked[f] ? tx(' · 今日已入貨', ' · stocked today') : tx(' · 入貨 ', ' · stock ') + money(F.stock)}</small></div>
+      <button class="toggle" role="switch" aria-checked="${on}" data-act="toggle" data-arg="${f}">${on ? tx('上車 ✓', 'Loaded ✓') : tx('唔帶', 'Leave')}</button></li>`;
   }).join('');
 
   const distRows = Object.entries(C.districts).map(([k, d]) => {
@@ -239,41 +292,48 @@ function prep() {
     const sel = S.district === k;
     const risk = d.risk * shiftNow.risk;
     return `<button class="dist ${sel ? 'sel' : ''}" ${open ? `data-act="district" data-arg="${k}"` : 'aria-disabled="true"'} aria-pressed="${sel}">
-      <b>${d.name}</b><small>${open ? esc(d.blurb) : '第 ' + (districtLevel(k) + 1) + ' 關開放'}</small>
-      ${open ? `<span class="risk">食環 ${risk < 0.3 ? '少' : risk < 0.5 ? '中' : '多'}</span>` : ''}</button>`;
+      <b>${nm(d)}</b><small>${open ? esc(EN() ? d.blurbEn : d.blurb) : tx(`第 ${districtLevel(k) + 1} 關開放`, `Opens in level ${districtLevel(k) + 1}`)}</small>
+      ${open ? `<span class="risk">${tx('食環', 'Inspectors')} ${risk < 0.06 ? tx('少', 'low') : risk < 0.11 ? tx('中', 'some') : tx('多', 'high')}</span>` : ''}</button>`;
   }).join('');
 
   const canStart = S.loadout.length > 0;
-  const story = morning ? STORY[Math.min(S.day, STORY.length) - 1] || '' : (S.lastShiftNote || `休息一陣，${shiftNow.name}再開檔。`);
+  const SL = EN() ? STORY_EN : STORY, note = S.lastShiftNote;
+  const story = morning ? SL[Math.min(S.day, SL.length) - 1] || ''
+    : note && typeof note === 'object' ? (note.caught
+      ? tx(`${SH(note.shift).name}俾食環捉咗。架車冇咗，要諗計。`, `The inspectors caught you this ${SH(note.shift).en.toLowerCase()}. The cart is gone; time to think.`)
+      : tx(`${SH(note.shift).name}走鬼走得甩，驚都驚死。`, `You got away from the inspectors this ${SH(note.shift).en.toLowerCase()}. That was close.`))
+    : tx(`休息一陣，${shiftNow.name}再開檔。`, `Take a short break, then open again for the ${shiftNow.en.toLowerCase()} shift.`);
 
   show(`
   <section class="screen prep">
     <header class="prep-head">
-      <div><small>第 ${levelOf(S.day) + 1} 關 · ${esc(lv.name)} · ${morning ? '朝早' : '中場休息'}</small><h2>${DPL > 1 ? `第 ${dayInLevel(S.day)} / ${DPL} 日 · ` : ''}${shiftNow.name}</h2></div>
-      <div class="cash ${S.cash < 0 ? 'neg' : ''}"><small>${S.cash < 0 ? '欠債' : '現金'}</small><b>${money(S.cash)}</b></div>
+      <div><small>${tx(`第 ${levelOf(S.day) + 1} 關`, `Level ${levelOf(S.day) + 1}`)} · ${esc(nm(lv))} · ${morning ? tx('朝早', 'Morning') : tx('中場休息', 'Break')}</small><h2>${DPL > 1 ? tx(`第 ${dayInLevel(S.day)} / ${DPL} 日 · `, `Day ${dayInLevel(S.day)}/${DPL} · `) : ''}${nm(shiftNow)}</h2></div>
+      <div class="cash ${S.cash < 0 ? 'neg' : ''}"><small>${S.cash < 0 ? tx('欠債', 'Debt') : tx('現金', 'Cash')}</small><b>${money(S.cash)}</b></div>
     </header>
-    <div class="goal"><div class="goal-bar"><i style="width:${(prog * 100).toFixed(1)}%"></i></div><small>今關賣到 ${money(S.levelEarned || 0)} / 要賣夠 ${money(lv.target)} 交今期醫藥費${lv.sauces ? ' · 客人會揀醬' : ''}</small></div>
+    <div class="goal"><div class="goal-bar"><i style="width:${(prog * 100).toFixed(1)}%"></i></div><small>${tx(`今關賣到 ${money(S.levelEarned || 0)} / 要賣夠 ${money(lv.target)} 交今期醫藥費`, `Sold this level ${money(S.levelEarned || 0)} / need ${money(lv.target)} for this part of the bill`)}${lv.sauces ? tx(' · 客人會揀醬', ' · customers pick sauces') : ''}</small></div>
     <p class="story">${esc(story)}</p>
     <div class="weather">
       <span class="wicon">${ART.weather(morning ? S.forecast : S.weather)}</span>
-      <div><small>${morning ? '天文台預測' : '今日天氣'}</small><b>${morning ? wf.name : wa.name}</b>
+      <div><small>${morning ? tx('天文台預測', 'Observatory forecast (天文台)') : tx('今日天氣', "Today's weather")}</small><b>${nm(morning ? wf : wa)}</b>
       <small>${weatherHint(morning ? S.forecast : S.weather)}</small></div>
     </div>
-    ${!S.hasCart ? `<div class="alert"><b>架車俾食環充公咗。</b> 買架二手車仔先可以開檔 (唔夠錢會變欠債)。
-      <button class="buy" data-act="buycart">買二手車 ${money(L().cart)}</button></div>` : ''}
-    <h3>帶咩上車</h3>
+    ${!S.hasCart ? `<div class="alert">${tx('<b>架車俾食環充公咗。</b> 買架二手車仔先可以開檔 (唔夠錢會變欠債)。', '<b>The inspectors took your cart.</b> Buy a second-hand one to open again (if you can\'t afford it, it goes on debt).')}
+      <button class="buy" data-act="buycart">${tx('買二手車', 'Buy used cart')} ${money(L().cart)}</button></div>` : ''}
+    <h3>${tx('帶咩上車', 'What to load')}</h3>
     <ul class="foods">${foodRows}</ul>
-    <h3>${shiftNow.name}去邊度擺</h3>
+    <h3>${tx(`${shiftNow.name}去邊度擺`, `Where to sell this ${shiftNow.en.toLowerCase()}`)}</h3>
     <div class="dists">${distRows}</div>
     <div class="go">
-      <small>車重 ${weight} · 走鬼要收 ${S.loadout.length} 樣${stockDue ? ' · 入貨 ' + money(stockDue) : ''}</small>
-      <button class="big" data-act="startshift" ${canStart && S.hasCart ? '' : 'aria-disabled="true"'}>${!S.hasCart ? '冇車仔' : !canStart ? '揀樣食物先' : '開檔！'}</button>
+      <small>${tx(`車重 ${weight} · 走鬼要收 ${S.loadout.length} 樣`, `Cart weight ${weight} · ${S.loadout.length} to pack in a 走鬼`)}${stockDue ? tx(' · 入貨 ', ' · stock ') + money(stockDue) : ''}</small>
+      <button class="big" data-act="startshift" ${canStart && S.hasCart ? '' : 'aria-disabled="true"'}>${!S.hasCart ? tx('冇車仔', 'No cart') : !canStart ? tx('揀樣食物先', 'Pick a food first') : tx('開檔！', 'Open the stall!')}</button>
     </div>
     ${debug ? debugPanel() : ''}
   </section>`, 'is-menu ' + shiftNow.look);
 }
 function weatherHint(k) {
-  return { fine: '一般人流', hot: '碗仔翅難賣，魚蛋雞蛋仔好賣', cold: '碗仔翅最好賣，個煲凍得快，食環少啲出', rain: '人少啲、冇咁有耐性，食環好少出' }[k] || '';
+  return (EN()
+    ? { fine: 'Normal crowds', hot: 'Soup sells badly; fish balls and egg waffles sell well', cold: 'Soup sells best, the pot cools fast, fewer inspectors', rain: 'Fewer, less patient customers; inspectors rarely come' }
+    : { fine: '一般人流', hot: '碗仔翅難賣，魚蛋雞蛋仔好賣', cold: '碗仔翅最好賣，個煲凍得快，食環少啲出', rain: '人少啲、冇咁有耐性，食環好少出' })[k] || '';
 }
 actions.toggle = f => {
   const i = S.loadout.indexOf(f);
@@ -328,11 +388,11 @@ function runShift() {
   show(`
   <section class="shift">
     <header class="hud">
-      <div class="hud-l"><b>${D.name}</b><small>第 ${levelOf(S.day) + 1} 關 第 ${dayInLevel(S.day)} 日 · ${shift.name} · ${W.name}</small></div>
+      <div class="hud-l"><b>${nm(D)}</b><small>${levelDayLabel(S.day)} · ${nm(shift)} · ${nm(W)}</small></div>
       <div class="hud-w">${ART.weather(S.weather)}</div>
-      <div class="hud-r"><b id="earned">${money(0)}</b><small>今更收入</small></div>
+      <div class="hud-r"><b id="earned">${money(0)}</b><small>${tx('今更收入', 'This shift')}</small></div>
       <div class="clock"><i id="clock"></i></div>
-      ${debug ? '<button class="dbg" data-act="forcezg">走鬼</button>' : ''}
+      ${debug ? `<button class="dbg" data-act="forcezg">${tx('走鬼', 'Raid')}</button>` : ''}
     </header>
     <div class="street ${shift.look}">
       <div class="shops" aria-hidden="true">${signs}</div>
@@ -346,7 +406,7 @@ function runShift() {
     </div>
   </section>`, 'is-shift ' + shift.look);
   for (const f of foods) drawStation(f);
-  if (Z.surprise) flash(`天文台估錯咗！今日其實係${W.name}`, 2600);
+  if (Z.surprise) flash(tx(`天文台估錯咗！今日其實係${W.name}`, `The forecast was wrong! It's actually ${W.en.toLowerCase()} today`), 2600);
 
   let last = performance.now(), raf = 0, alive = true;
   const frame = now => {
@@ -400,7 +460,7 @@ function tick(dt) {
       if (c.left <= 0) {
         Z.slots[i] = null; Z.walkouts++;
         S.rep[S.district] = Math.max(0, S.rep[S.district] + C.repWalkout);
-        sfx.leave(); floater(document.getElementById('slot' + i), '唔等喇！走咗', 'bad'); walkAway(i, c, false); drawSlot(i);
+        sfx.leave(); floater(document.getElementById('slot' + i), tx('唔等喇！走咗', 'Gave up waiting!'), 'bad'); walkAway(i, c, false); drawSlot(i);
       }
     });
     // stations cook
@@ -475,9 +535,9 @@ function drawSlot(i) {
   el.className = 'slot full ' + (c.arrive > 0 ? 'walking ' + (i < Z.slots.length / 2 ? 'from-l' : 'from-r') : 'ordered');
   el.dataset.act = 'serve'; el.dataset.arg = String(i);
   el.setAttribute('role', 'button'); el.tabIndex = 0;
-  const sn = C.sauceNames[c.sauce] || '';
-  el.setAttribute('aria-label', `${T.name}想要${F.name}${sn ? '，' + sn : ''}`);
-  el.innerHTML = `<div class="bubble">${ART.food(c.food, c.sauce)}<small>${F.name}</small>${sn ? `<em class="sauce s-${c.sauce}">${sn}</em>` : ''}</div><div class="person">${ART.person(c.type, c.id)}</div><small class="who">${T.name}</small><div class="pat"><i></i></div>`;
+  const sn = sauceName(c.sauce);
+  el.setAttribute('aria-label', tx(`${T.name}想要${F.name}${sn ? '，' + sn : ''}`, `${T.en} wants ${F.en}${sn ? ', ' + sn : ''}`));
+  el.innerHTML = `<div class="bubble">${ART.food(c.food, c.sauce)}<small>${nm(F)}</small>${sn ? `<em class="sauce s-${c.sauce}">${sn}</em>` : ''}</div><div class="person">${ART.person(c.type, c.id)}</div><small class="who">${nm(T)}</small><div class="pat"><i></i></div>`;
 }
 
 actions.serve = i => {
@@ -498,12 +558,12 @@ actions.serve = i => {
   if (T.fav === c.food) tip += C.tipFavourite;
   if (c.sauce !== 'any' && C.tipRightSauce) tip += C.tipRightSauce;
   tip = wrongSauce ? 0 : Math.round(tip * T.tipMult);
-  if (wrongSauce) { Z.wrongSauce = (Z.wrongSauce || 0) + 1; Z.spawnT += C.wrongSaucePause; flash(`醬唔啱！佢要${C.sauceNames[c.sauce]}，冇貼士`, 1100); }
+  if (wrongSauce) { Z.wrongSauce = (Z.wrongSauce || 0) + 1; Z.spawnT += C.wrongSaucePause; flash(tx(`醬唔啱！佢要${C.sauceNames[c.sauce]}，冇貼士`, `Wrong sauce! They wanted ${sauceName(c.sauce).toLowerCase()}. No tip`), 1100); }
   const got = F.price + tip;
   Z.earned += got; Z.tips += tip; Z.served++; Z.byFood[c.food] = (Z.byFood[c.food] || 0) + got;
   S.rep[S.district] = Math.min(100, S.rep[S.district] + C.repServe);
   Z.slots[i] = null; drawSlot(i);
-  sfx.kaching(); floater(el, '+$' + got + (tip ? ' 連貼士' : wrongSauce ? ' 醬錯' : ''), wrongSauce ? 'bad' : 'good');
+  sfx.kaching(); floater(el, '+$' + got + (tip ? tx(' 連貼士', ' +tip') : wrongSauce ? tx(' 醬錯', ' wrong sauce') : ''), wrongSauce ? 'bad' : 'good');
   walkAway(i, c, true);
   document.getElementById('earned').textContent = money(Z.earned);
 };
@@ -586,8 +646,8 @@ actions.cook = f => {
   const F = C.foods[f];
   if (st.phase === 'burnt') { st.phase = 'idle'; st.step = 0; sfx.tap(); return drawStation(f); }
   if (st.phase === 'cooking') return;
-  if (F.pot && st.cold) { flash('個煲唔夠熱！撳火掣', 900); return; }
-  if (st.phase === 'idle') { if (st.tray.length >= C.trayMax) { flash('擺滿咗，交貨先', 800); return; } beginStep(f); }
+  if (F.pot && st.cold) { flash(tx('個煲唔夠熱！撳火掣', 'Pot too cold! Tap the flame'), 900); return; }
+  if (st.phase === 'idle') { if (st.tray.length >= C.trayMax) { flash(tx('擺滿咗，交貨先', 'Tray full, serve first'), 800); return; } beginStep(f); }
   else if (st.phase === 'waiting') beginStep(f);
   drawStation(f);
 };
@@ -604,39 +664,39 @@ function drawStation(f) {
   if (Z.phase === 'pack') {
     const p = !!Z.packed[f];
     el.className = 'stn packing ' + (p ? 'done' : '');
-    el.innerHTML = `<button class="stn-main" data-act="cook" data-arg="${f}"><span class="em">${ART.food(f)}</span><b>${p ? '收好 ✓' : '收！'}</b><small>${F.name} · 重 ${F.weight}</small></button>`;
+    el.innerHTML = `<button class="stn-main" data-act="cook" data-arg="${f}"><span class="em">${ART.food(f)}</span><b>${p ? tx('收好 ✓', 'Packed ✓') : tx('收！', 'Pack!')}</b><small>${nm(F)} · ${tx('重', 'weight')} ${F.weight}</small></button>`;
     return;
   }
   const pips = F.steps.map((s, i) => {
     const done = st.phase !== 'idle' && st.phase !== 'burnt' && (i < st.step || (i === st.step && st.phase === 'cooking'));
     const cur = (st.phase === 'idle' && i === 0) || (st.phase === 'waiting' && i === st.step);
-    return `<span class="pip ${done ? 'done' : ''} ${cur ? 'cur' : ''}">${esc(s.label)}</span>`;
+    return `<span class="pip ${done ? 'done' : ''} ${cur ? 'cur' : ''}">${esc(stepName(s))}</span>`;
   }).join('');
   let act;
   const sauceStep = st.phase === 'waiting' && F.steps[st.step].sauce;
-  if (st.phase === 'burnt') act = '燶咗！清走';
-  else if (st.phase === 'cooking') act = F.steps[st.step].label + '緊…';
-  else if (st.phase === 'idle' && st.tray.length >= C.trayMax) act = '擺滿咗';
-  else if (sauceStep && saucesOn()) act = '完成：' + C.sauceNames[sauceKey(f)];
-  else act = '撳：' + F.steps[st.step].label;
+  if (st.phase === 'burnt') act = tx('燶咗！清走', 'Burnt! Clear it');
+  else if (st.phase === 'cooking') act = tx(F.steps[st.step].label + '緊…', stepName(F.steps[st.step]) + '…');
+  else if (st.phase === 'idle' && st.tray.length >= C.trayMax) act = tx('擺滿咗', 'Tray full');
+  else if (sauceStep && saucesOn()) act = tx('完成：', 'Done: ') + sauceName(sauceKey(f));
+  else act = tx('撳：', 'Tap: ') + stepName(F.steps[st.step]);
   const tray = Array.from({ length: C.trayMax }, (_, i) => {
     const it = st.tray[i];
     if (!it) return '<span></span>';
-    const sn = C.sauceNames[it] || '';
-    return saucesOn() ? `<button class="full" data-act="dump" data-arg="${f}:${i}" aria-label="${F.name}${sn}，撳一下倒咗佢">${ART.food(f, it)}<small>${sn}</small></button>` : `<span class="full">${ART.food(f)}</span>`;
+    const sn = sauceName(it);
+    return saucesOn() ? `<button class="full" data-act="dump" data-arg="${f}:${i}" aria-label="${tx(`${F.name}${sn}，撳一下倒咗佢`, `${F.en} ${sn}, tap to throw away`)}">${ART.food(f, it)}<small>${sn}</small></button>` : `<span class="full">${ART.food(f)}</span>`;
   }).join('');
-  const sauceBtns = sauceStep && saucesOn() ? `<div class="sauces">${['hot', 'sweet'].map(w => `<button class="sb ${w} ${st.sauce[w] ? 'on' : ''}" data-act="sauce" data-arg="${f}:${w}" aria-pressed="${st.sauce[w]}"><i class="dot ${w}"></i>${w === 'hot' ? '辣' : '甜'}</button>`).join('')}</div>` : '';
+  const sauceBtns = sauceStep && saucesOn() ? `<div class="sauces">${['hot', 'sweet'].map(w => `<button class="sb ${w} ${st.sauce[w] ? 'on' : ''}" data-act="sauce" data-arg="${f}:${w}" aria-pressed="${st.sauce[w]}"><i class="dot ${w}"></i>${w === 'hot' ? tx('辣', 'Hot') : tx('甜', 'Hoisin')}</button>`).join('')}</div>` : '';
   el.className = `stn ${st.phase} ${F.pot && st.cold ? 'cold' : ''}`;
   el.innerHTML = `
-    <button class="stn-main" ${sauceBtns ? 'tabindex="-1"' : `data-act="cook" data-arg="${f}"`} aria-label="${F.name}：${act}">
-      <div class="stn-top"><span class="em">${ART.food(f)}</span><b>${F.name}</b>${S.gear[f].second ? '<i class="tag">二手</i>' : ''}</div>
+    <button class="stn-main" ${sauceBtns ? 'tabindex="-1"' : `data-act="cook" data-arg="${f}"`} aria-label="${nm(F)}: ${act}">
+      <div class="stn-top"><span class="em">${ART.food(f)}</span><b>${nm(F)}</b>${S.gear[f].second ? `<i class="tag">${tx('二手', 'used')}</i>` : ''}</div>
       <div class="pips">${pips}</div>
       <div class="sbar"><i></i></div>
       ${sauceBtns ? '' : `<div class="act">${act}</div>`}
     </button>
     ${sauceBtns ? `<div class="sauce-row">${sauceBtns}<button class="act done" data-act="cook" data-arg="${f}">${act}</button></div>` : ''}
-    <div class="tray" aria-label="整好 ${st.tray.length} 份">${tray}</div>
-    ${F.pot ? `<button class="burner" data-act="heat" data-arg="${f}" aria-label="加熱"><span class="heat ${st.cold ? 'cold' : ''}"><i style="height:${st.heat}%"></i></span>${ART.flame()}</button>` : ''}`;
+    <div class="tray" aria-label="${tx(`整好 ${st.tray.length} 份`, `${st.tray.length} ready`)}">${tray}</div>
+    ${F.pot ? `<button class="burner" data-act="heat" data-arg="${f}" aria-label="${tx('加熱', 'Heat the pot')}"><span class="heat ${st.cold ? 'cold' : ''}"><i style="height:${st.heat}%"></i></span>${ART.flame()}</button>` : ''}`;
 }
 
 // ---------- 走鬼: pack-up ----------
@@ -646,7 +706,7 @@ function startPack() {
   Z.slots.forEach((c, i) => { Z.slots[i] = null; drawSlot(i); });
   sfx.alarm();
   document.querySelector('.shift').classList.add('alarm');
-  flash('「走鬼呀！」 快啲收嘢上車！', C.packSeconds * 1000, 'zg');
+  flash(tx('「走鬼呀！」 快啲收嘢上車！', '"走鬼!" Inspectors! Pack up, fast!'), C.packSeconds * 1000, 'zg');
   const q = document.getElementById('queue');
   if (q) q.insertAdjacentHTML('beforeend', `<div class="officers" aria-hidden="true">${ART.officer()}${ART.officer()}</div>`);
   for (const f of Z.foods) drawStation(f);
@@ -666,7 +726,7 @@ function finishPack() {
   const zz = Z;
   show('<section class="chase-wrap" id="chase"></section>', 'is-chase ' + zz.shift.look);
   stopLoop = window.HK_CHASE.start(document.getElementById('chase'), {
-    weight, slow, level: zz.level.chase, packed, district: zz.D, night: zz.night,
+    weight, slow, level: zz.level.chase, packed, district: zz.D, night: zz.night, tx,
     onDone: r => { stopLoop = null; Z = zz; endShift(Object.assign(result, r)); },
   });
 }
@@ -687,10 +747,10 @@ function endShift(chase) {
       S.loadout = [];
     } else S.totals.escaped++;
   }
-  const wasNight = isLastShift(S.shift), shiftName = SH(S.shift).name, shiftLook = SH(S.shift).look;
-  const sum = { day: S.day, target: L().target, levelEarned: S.levelEarned || 0, night: wasNight, shiftName, shiftLook, district: z.D.name, earned: z.earned, tips: z.tips, served: z.served,
+  const wasNight = isLastShift(S.shift), shiftName = nm(SH(S.shift)), shiftLook = SH(S.shift).look;
+  const sum = { day: S.day, target: L().target, levelEarned: S.levelEarned || 0, night: wasNight, shiftName, shiftLook, district: nm(z.D), earned: z.earned, tips: z.tips, served: z.served,
     walkouts: z.walkouts, wasted: z.wasted, byFood: z.byFood, wrongSauce: z.wrongSauce || 0, chase, caught, fine, cash: S.cash, today: S.todayEarned };
-  S.lastShiftNote = chase ? (caught ? `${shiftName}俾食環捉咗。架車冇咗，要諗計。` : `${shiftName}走鬼走得甩，驚都驚死。`) : null;
+  S.lastShiftNote = chase ? { caught, shift: S.shift } : null;
   // advance the pointer and save, so a reload resumes at the next prep screen
   if (wasNight) {
     if (dayInLevel(S.day) === DPL || S.day >= TOTAL_DAYS) {
@@ -705,29 +765,30 @@ function endShift(chase) {
 }
 
 function summary(r) {
-  const head = r.chase ? (r.caught ? '被捉咗！' : '走甩咗！') : '收工';
+  const head = r.chase ? (r.caught ? tx('被捉咗！', 'Caught!') : tx('走甩咗！', 'Got away!')) : tx('收工', 'Shift over');
+  const n = (k, unit) => EN() ? String(k) : k + ' ' + unit;
   const rows = [
-    ['賣出', r.served + ' 份'], ['收入 (連貼士)', money(r.earned)], ['貼士', money(r.tips)],
-    ['等到走咗嘅客', r.walkouts], ['浪費', r.wasted + ' 份'],
+    [tx('賣出', 'Served'), n(r.served, '份')], [tx('收入 (連貼士)', 'Earned (with tips)'), money(r.earned)], [tx('貼士', 'Tips'), money(r.tips)],
+    [tx('等到走咗嘅客', 'Customers who gave up'), r.walkouts], [tx('浪費', 'Wasted'), n(r.wasted, '份')],
   ];
-  if (r.wrongSauce) rows.push(['落錯醬 (冇貼士)', r.wrongSauce + ' 份']);
-  const parts = Object.entries(r.byFood || {}).map(([f, v]) => C.foods[f].name + ' ' + money(v));
-  if (parts.length > 1) rows.splice(2, 0, ['每樣收入', parts.join(' · ')]);
+  if (r.wrongSauce) rows.push([tx('落錯醬 (冇貼士)', 'Wrong sauce (no tip)'), n(r.wrongSauce, '份')]);
+  const parts = Object.entries(r.byFood || {}).map(([f, v]) => nm(C.foods[f]) + ' ' + money(v));
+  if (parts.length > 1) rows.splice(2, 0, [tx('每樣收入', 'By food'), parts.join(' · ')]);
   if (r.chase) {
-    rows.push(['撞到途人', r.chase.bumps + ' 個'], ['被捉機會', Math.round(r.chase.chance * 100) + '%']);
-    if (r.chase.left.length) rows.push(['留低咗', r.chase.left.map(f => C.foods[f].name).join('、') + ' (今日冇得再賣)']);
+    rows.push([tx('撞到途人', 'People bumped'), n(r.chase.bumps, '個')], [tx('被捉機會', 'Chance of being caught'), Math.round(r.chase.chance * 100) + '%']);
+    if (r.chase.left.length) rows.push([tx('留低咗', 'Left behind'), r.chase.left.map(f => nm(C.foods[f])).join(tx('、', ', ')) + tx(' (今日冇得再賣)', ' (gone for today)')]);
   }
-  if (r.caught) rows.push(['罰款', money(-r.fine)], ['充公', '車仔同所有裝備']);
-  if (r.night) rows.push(['今日總收入', money(r.today)]);
-  const next = S.levelEnd ? '睇吓過唔過關' : r.night ? `第 ${dayInLevel(S.day)} 日朝早` : '準備' + SH(S.shift).name;
+  if (r.caught) rows.push([tx('罰款', 'Fine'), money(-r.fine)], [tx('充公', 'Taken'), tx('車仔同所有裝備', 'Cart and all gear')]);
+  if (r.night) rows.push([tx('今日總收入', 'Earned today'), money(r.today)]);
+  const next = S.levelEnd ? tx('睇吓過唔過關', 'See if you passed') : r.night ? tx(`第 ${dayInLevel(S.day)} 日朝早`, `Day ${dayInLevel(S.day)} morning`) : tx('準備' + SH(S.shift).name, 'Get ready for ' + SH(S.shift).en.toLowerCase());
   show(`
   <section class="screen summary ${r.caught ? 'bad' : r.chase ? 'good' : ''}">
-    <small>第 ${levelOf(r.day) + 1} 關 第 ${dayInLevel(r.day)} 日 · ${r.shiftName} · ${esc(r.district)}</small>
+    <small>${levelDayLabel(r.day)} · ${r.shiftName} · ${esc(r.district)}</small>
     <h2>${head}</h2>
     ${r.caught ? `<p class="scene" aria-hidden="true">${ART.officer()}${ART.cart()}${ART.officer()}</p>` : r.chase ? `<p class="scene" aria-hidden="true">${ART.kid()}${ART.cart(r.chase.packed)}</p>` : ''}
     <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${typeof v === 'number' ? v : esc(v)}</dd></div>`).join('')}</dl>
     <div class="goal"><div class="goal-bar"><i style="width:${Math.max(0, Math.min(100, r.levelEarned / r.target * 100)).toFixed(1)}%"></i></div>
-      <small>今關賣到 ${money(r.levelEarned)} / 要賣夠 ${money(r.target)} · ${r.cash < 0 ? '欠債' : '現金'} ${money(r.cash)}</small></div>
+      <small>${tx(`今關賣到 ${money(r.levelEarned)} / 要賣夠 ${money(r.target)}`, `Sold this level ${money(r.levelEarned)} / need ${money(r.target)}`)} · ${r.cash < 0 ? tx('欠債', 'Debt') : tx('現金', 'Cash')} ${money(r.cash)}</small></div>
     <button class="big" data-act="next">${next}</button>
   </section>`, 'is-menu ' + r.shiftLook);
 }
@@ -739,19 +800,20 @@ function levelEnd() {
   const nextLv = C.levels[e.level + 1];
   show(`
   <section class="screen summary ${e.passed ? 'good' : 'bad'}">
-    <small>第 ${e.level + 1} 關 · ${esc(lv.name)}</small>
-    <h2>${e.passed ? '過關！' : '未夠數…'}</h2>
+    <small>${tx(`第 ${e.level + 1} 關`, `Level ${e.level + 1}`)} · ${esc(nm(lv))}</small>
+    <h2>${e.passed ? tx('過關！', 'Level cleared!') : tx('未夠數…', 'Not enough…')}</h2>
     <p class="scene" aria-hidden="true">${ART.kid()}${ART.cart(S.loadout)}</p>
     <dl>
-      <div><dt>今關賣到</dt><dd>${money(S.levelEarned || 0)}</dd></div>
-      <div><dt>今期醫藥費</dt><dd>${money(lv.target)}${e.passed ? ' ✓ 交咗' : ''}</dd></div>
-      <div><dt>${e.passed ? '交完仲有' : '手上現金'}</dt><dd>${money(S.cash)}</dd></div>
-      <div><dt>已交</dt><dd>${money(S.paid || 0)} / ${money(BILL)}</dd></div>
+      <div><dt>${tx('今關賣到', 'Sold this level')}</dt><dd>${money(S.levelEarned || 0)}</dd></div>
+      <div><dt>${tx('今期醫藥費', 'This part of the bill')}</dt><dd>${money(lv.target)}${e.passed ? tx(' ✓ 交咗', ' ✓ paid') : ''}</dd></div>
+      <div><dt>${e.passed ? tx('交完仲有', 'Left after paying') : tx('手上現金', 'Cash')}</dt><dd>${money(S.cash)}</dd></div>
+      <div><dt>${tx('已交', 'Paid so far')}</dt><dd>${money(S.paid || 0)} / ${money(BILL)}</dd></div>
     </dl>
     <p class="story">${e.passed
-      ? `下一關：${esc(nextLv.name)}。下一期要交 ${money(nextLv.target)}。${nextLv.sauces ? '呢區啲客人會揀醬，小心落啱。' : ''}`
-      : '今關賣唔夠，交唔到呢期。重新嚟過，今次揀啱食物、地方，走鬼唔好撞人。'}</p>
-    <button class="big" data-act="${e.passed ? 'nextlevel' : 'retrylevel'}">${e.passed ? '去第 ' + (e.level + 2) + ' 關' : '重玩第 ' + (e.level + 1) + ' 關'}</button>
+      ? tx(`下一關：${esc(nextLv.name)}。下一期要交 ${money(nextLv.target)}。${nextLv.sauces ? '呢區啲客人會揀醬，小心落啱。' : ''}`,
+          `Next level: ${esc(nextLv.en)}. The next part of the bill is ${money(nextLv.target)}.${nextLv.sauces ? ' Customers here pick their sauce, so get it right.' : ''}`)
+      : tx('今關賣唔夠，交唔到呢期。重新嚟過，今次揀啱食物、地方，走鬼唔好撞人。', "You didn't sell enough to pay this part. Try the level again: pick the right foods and place, and don't bump anyone when you run.")}</p>
+    <button class="big" data-act="${e.passed ? 'nextlevel' : 'retrylevel'}">${e.passed ? tx(`去第 ${e.level + 2} 關`, `Go to level ${e.level + 2}`) : tx(`重玩第 ${e.level + 1} 關`, `Replay level ${e.level + 1}`)}</button>
   </section>`, 'is-menu night');
 }
 actions.nextlevel = () => { S.levelEnd = null; S.day++; S.shift = FIRST_SHIFT; startDay(); save(); prep(); };
@@ -766,20 +828,20 @@ function ending() {
   const win = !!S.won;
   show(`
   <section class="screen ending ${win ? 'good' : ''}">
-    <h2>${win ? '湊夠錢喇！' : '差少少…'}</h2>
+    <h2>${win ? tx('湊夠錢喇！', 'You raised it all!') : tx('差少少…', 'So close…')}</h2>
     <p class="scene" aria-hidden="true">${ART.person('worker', 1)}${ART.kid()}${ART.cart(['fishball', 'eggette', 'tofu', 'shark'])}</p>
     <p class="story">${win
-      ? '你交得起醫藥費。阿爸出院嗰日，第一句就問：「架車呢？」你笑住推佢出嚟。'
-      : '最後一期唔夠錢，醫院肯俾你哋遲啲先還。阿爸攬住你話：「你已經做得好好。」'}</p>
+      ? tx('你交得起醫藥費。阿爸出院嗰日，第一句就問：「架車呢？」你笑住推佢出嚟。', 'The bill is paid. The day Dad leaves hospital, the first thing he asks is "Where\'s the cart?" You wheel it out, smiling.')
+      : tx('最後一期唔夠錢，醫院肯俾你哋遲啲先還。阿爸攬住你話：「你已經做得好好。」', 'You couldn\'t pay the last part, but the hospital lets you pay later. Dad hugs you: "You did so well."')}</p>
     <dl>
-      <div><dt>已交醫藥費</dt><dd>${money(S.paid || 0)} / ${money(BILL)}</dd></div>
-      <div><dt>手上仲有</dt><dd>${money(S.cash)}</dd></div>
-      <div><dt>總共賣出</dt><dd>${S.totals.served} 份</dd></div>
-      <div><dt>走鬼走得甩</dt><dd>${S.totals.escaped} 次</dd></div>
-      <div><dt>被捉</dt><dd>${S.totals.caught} 次</dd></div>
+      <div><dt>${tx('已交醫藥費', 'Bill paid')}</dt><dd>${money(S.paid || 0)} / ${money(BILL)}</dd></div>
+      <div><dt>${tx('手上仲有', 'Cash left')}</dt><dd>${money(S.cash)}</dd></div>
+      <div><dt>${tx('總共賣出', 'Total served')}</dt><dd>${S.totals.served}${tx(' 份', '')}</dd></div>
+      <div><dt>${tx('走鬼走得甩', 'Escapes')}</dt><dd>${S.totals.escaped}${tx(' 次', '')}</dd></div>
+      <div><dt>${tx('被捉', 'Times caught')}</dt><dd>${S.totals.caught}${tx(' 次', '')}</dd></div>
     </dl>
-    ${win ? '' : `<button class="big" data-act="retrylevel">重玩第 ${C.levels.length} 關</button>`}
-    <button class="${win ? 'big' : 'ghost'}" data-act="restart">由第 1 關再嚟</button>
+    ${win ? '' : `<button class="big" data-act="retrylevel">${tx(`重玩第 ${C.levels.length} 關`, `Replay level ${C.levels.length}`)}</button>`}
+    <button class="${win ? 'big' : 'ghost'}" data-act="restart">${tx('由第 1 關再嚟', 'Start again from level 1')}</button>
   </section>`, 'is-menu night');
 }
 actions.restart = () => { clearSave(); newRun(); save(); prep(); };
@@ -788,8 +850,8 @@ actions.restart = () => { clearSave(); newRun(); save(); prep(); };
 function debugPanel() {
   return `<details class="debug"><summary>🐞 Debug</summary>
     <div class="dbg-row"><button data-act="dbgcash" data-arg="1000">+$1000</button><button data-act="dbgcash" data-arg="-1000">-$1000</button>
-    <button data-act="dbgday" data-arg="1">下一日</button><button data-act="dbgall">全部解鎖</button></div>
-    <small>開檔後右上角有「走鬼」掣，即刻觸發走鬼。</small></details>`;
+    <button data-act="dbgday" data-arg="1">${tx('下一日', 'Next day')}</button><button data-act="dbgall">${tx('全部解鎖', 'Unlock all')}</button></div>
+    <small>${tx('開檔後頂部有「走鬼」掣，即刻觸發走鬼。', 'During a shift, the Raid button at the top starts a 走鬼 at once.')}</small></details>`;
 }
 actions.dbgcash = n => { if (!S) return; S.cash += +n; save(); prep(); };
 actions.dbgday = () => { if (!S) return; if (S.day < TOTAL_DAYS) { S.levelEnd = null; S.day++; S.shift = FIRST_SHIFT; startDay(); } save(); prep(); };

@@ -10,6 +10,8 @@ Your dad is in hospital. The run is 4 levels of 3 days each, one district per le
 
 ## Play
 
+The start screen has a 中文 / English switch.
+
 Open `index.html` in any browser, or play it on GitHub Pages.
 Plain HTML, CSS and JavaScript: no build step, no libraries. Progress saves in the browser (localStorage).
 

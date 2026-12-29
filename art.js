@@ -5,16 +5,18 @@
 'use strict';
 const OUT = '#1b1410'; // outline colour used everywhere
 const svg = (vb, body, cls = '') => `<svg class="art ${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
-const SAUCE = { hot: '#d62828', sweet: '#7a3e1d', both: '#d62828', plain: null, any: '#c0392b' };
+const SAUCE = { hot: '#d62828', sweet: '#7a3e1d', both: '#d62828', plain: null, any: '#c97a1c' }; // any = curry sauce
 
 // ---------- foods (viewBox 0 0 40 40) ----------
 function food(key, sauce = 'any') {
   const sc = SAUCE[sauce];
   if (key === 'fishball') {
-    const balls = [8, 15, 22, 29].map(y => `<circle cx="20" cy="${y}" r="5.6" fill="#f2b53c" stroke="${OUT}" stroke-width="1.6"/><circle cx="18" cy="${y - 2}" r="1.6" fill="#ffe7a3"/>`).join('');
-    const drip = sc ? `<path d="M15 6 q5 4 10 0 M15 13 q5 4 10 0 M15 20 q5 4 10 0 M15 27 q5 4 10 0" fill="none" stroke="${sc}" stroke-width="2.4" stroke-linecap="round"/>` +
-      (sauce === 'both' ? `<path d="M16 10 q4 3 8 0 M16 24 q4 3 8 0" fill="none" stroke="${SAUCE.sweet}" stroke-width="2.2" stroke-linecap="round"/>` : '') : '';
-    return svg('0 0 40 40', `<rect x="19" y="1" width="2" height="38" rx="1" fill="#c9a26b" stroke="${OUT}" stroke-width="1"/>${balls}${drip}`, 'food');
+    // one short stick with three big fish balls, set on a diagonal so it fills the bubble
+    const pts = [[13, 27], [20, 20], [27, 13]];
+    const balls = pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7.6" fill="#f2b53c" stroke="${OUT}" stroke-width="1.6"/><circle cx="${x - 2.6}" cy="${y - 2.6}" r="2.2" fill="#ffe7a3"/>`).join('');
+    const drip = sc ? pts.map(([x, y]) => `<path d="M${x - 6} ${y + 1} q3 -4 6 -1 t6 -2" fill="none" stroke="${sc}" stroke-width="2.8" stroke-linecap="round"/>`).join('') +
+      (sauce === 'both' ? pts.map(([x, y]) => `<path d="M${x - 4} ${y + 4.5} q3 -2.5 7 -2" fill="none" stroke="${SAUCE.sweet}" stroke-width="2.4" stroke-linecap="round"/>`).join('') : '') : '';
+    return svg('0 0 40 40', `<path d="M3 37 L36 4" stroke="${OUT}" stroke-width="3.6" stroke-linecap="round"/><path d="M3 37 L36 4" stroke="#c9a26b" stroke-width="2" stroke-linecap="round"/>${balls}${drip}`, 'food');
   }
   if (key === 'eggette') {
     let b = '';
@@ -120,7 +122,7 @@ function kid() {
 
 // ---------- the hawker cart (viewBox 0 0 80 50) ----------
 function cart(foods = []) {
-  const items = foods.slice(0, 4).map((f, i) => `<g transform="translate(${8 + i * 17} 2) scale(.42)">${food(f).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`).join('');
+  const items = foods.slice(0, 4).map((f, i, a) => `<g transform="translate(${40 - a.length * 9.5 + i * 19} 0) scale(.48)">${food(f).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`).join('');
   return svg('0 0 80 50', `${items}
     <rect x="4" y="18" width="72" height="20" rx="3" fill="#c8553d" stroke="${OUT}" stroke-width="2"/>
     <rect x="4" y="18" width="72" height="5" fill="#f3efe6" stroke="${OUT}" stroke-width="1.2"/>

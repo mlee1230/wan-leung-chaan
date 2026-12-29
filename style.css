@@ -280,3 +280,8 @@ svg.art { display: block; overflow: visible; }
 .win i { display: block; width: 16%; height: 46%; border: 1.5px solid #1a1410; border-radius: 2px; background: #e63946; }
 .win i:nth-child(2) { height: 64%; background: #2ec4b6; } .win i:nth-child(3) { height: 38%; background: #ffd23f; } .win i:nth-child(4) { height: 56%; background: #ff4fa3; }
 .shop.sh1 .win i { border-radius: 50% 50% 2px 2px; } .shop.sh2 .win i { height: 30%; } .shop.sh3 .win i:nth-child(odd) { border-radius: 50%; height: 34%; }
+
+/* language switch on the title screen */
+.lang { display: inline-flex; align-self: center; border: 2px solid #3a4258; border-radius: 999px; overflow: hidden; }
+.lang button { min-height: 40px; padding: 0 16px; background: transparent; font-weight: 700; font-size: 15px; }
+.lang button[aria-pressed="true"] { background: var(--gold); color: #3a2a00; }
